@@ -244,14 +244,116 @@ public class GenericUnitBar : MonoBehaviour
         float fillAmount = Mathf.InverseLerp(minValue, maxValue, value);
         fillImage.fillAmount = fillAmount;
         
-        // Always apply gradient - gradients are always enabled!
-        if (barGradient != null)
-        {
-            fillImage.color = barGradient.Evaluate(fillAmount);
-        }
+        // Apply gradient using material or sprite
+        ApplyGradientToImage(fillAmount);
         
         // Update pulse effect
         UpdatePulseEffect(fillAmount);
+    }
+    
+    private void ApplyGradientToImage(float fillAmount)
+    {
+        if (barGradient == null) return;
+        
+        // Method 1: Try to use a gradient material
+        if (fillImage.material != null && fillImage.material.HasProperty("_Gradient"))
+        {
+            // Use shader-based gradient
+            fillImage.material.SetFloat("_FillAmount", fillAmount);
+            fillImage.material.SetColor("_GradientColor", barGradient.Evaluate(fillAmount));
+        }
+        else
+        {
+            // Method 2: Create a gradient texture dynamically
+            Texture2D gradientTexture = CreateGradientTexture();
+            if (gradientTexture != null)
+            {
+                // Create a sprite from the gradient texture
+                Sprite gradientSprite = Sprite.Create(gradientTexture, new Rect(0, 0, gradientTexture.width, gradientTexture.height), new Vector2(0.5f, 0.5f));
+                fillImage.sprite = gradientSprite;
+                
+                // Set the color to white so the sprite shows properly
+                fillImage.color = Color.white;
+            }
+            else
+            {
+                // Fallback: Use color-based gradient
+                fillImage.color = barGradient.Evaluate(fillAmount);
+            }
+        }
+    }
+    
+    private Texture2D CreateGradientTexture()
+    {
+        if (barGradient == null) return null;
+        
+        // Create a 256x1 gradient texture
+        int textureWidth = 256;
+        int textureHeight = 1;
+        
+        Texture2D texture = new Texture2D(textureWidth, textureHeight, TextureFormat.RGBA32, false);
+        texture.filterMode = FilterMode.Bilinear;
+        texture.wrapMode = TextureWrapMode.Clamp;
+        
+        // Fill the texture with gradient colors
+        Color[] pixels = new Color[textureWidth];
+        for (int i = 0; i < textureWidth; i++)
+        {
+            float t = (float)i / (textureWidth - 1);
+            pixels[i] = barGradient.Evaluate(t);
+        }
+        
+        texture.SetPixels(pixels);
+        texture.Apply();
+        
+        return texture;
+    }
+    
+    public void CreateAndApplyGradientSprite()
+    {
+        if (fillImage == null || barGradient == null) return;
+        
+        // Create a high-quality gradient texture
+        Texture2D gradientTexture = CreateGradientTexture();
+        if (gradientTexture != null)
+        {
+            // Create a sprite from the gradient texture
+            Sprite gradientSprite = Sprite.Create(gradientTexture, new Rect(0, 0, gradientTexture.width, gradientTexture.height), new Vector2(0.5f, 0.5f));
+            
+            // Apply the sprite to the fill image
+            fillImage.sprite = gradientSprite;
+            fillImage.color = Color.white; // White color to show sprite properly
+            
+            Debug.Log($"GenericUnitBar: Applied gradient sprite with {gradientTexture.width}x{gradientTexture.height} texture");
+        }
+    }
+    
+    public void CreateAdvancedGradient(Color[] colors, float[] positions)
+    {
+        if (colors == null || positions == null || colors.Length != positions.Length) return;
+        
+        // Create a new gradient with custom colors and positions
+        Gradient customGradient = new Gradient();
+        
+        // Convert to GradientColorKey array
+        GradientColorKey[] colorKeys = new GradientColorKey[colors.Length];
+        for (int i = 0; i < colors.Length; i++)
+        {
+            colorKeys[i] = new GradientColorKey(colors[i], positions[i]);
+        }
+        
+        // Create alpha keys (all fully opaque)
+        GradientAlphaKey[] alphaKeys = new GradientAlphaKey[colors.Length];
+        for (int i = 0; i < colors.Length; i++)
+        {
+            alphaKeys[i] = new GradientAlphaKey(1.0f, positions[i]);
+        }
+        
+        // Set the gradient
+        customGradient.SetKeys(colorKeys, alphaKeys);
+        
+        // Apply the new gradient
+        SetGradient(customGradient);
     }
     
 
@@ -359,6 +461,11 @@ public class GenericUnitBar : MonoBehaviour
     public void SetGradient(Gradient newGradient)
     {
         barGradient = newGradient;
+        
+        // Create and apply the gradient sprite immediately
+        CreateAndApplyGradientSprite();
+        
+        // Update the display
         UpdateBarDisplay(currentValue);
     }
     
