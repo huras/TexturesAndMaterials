@@ -160,7 +160,8 @@ public class WorkerUnit : MonoBehaviour
                 new GradientColorKey[] 
                 { 
                     new GradientColorKey(Color.red, 0.0f),      // Low health = red
-                    new GradientColorKey(Color.yellow, 0.5f),   // Medium health = yellow
+                    new GradientColorKey(new Color(1, 0.5f, 0), 0.1f),     // Full health = green
+                    // new GradientColorKey(Color.yellow, 0.5f),   // Medium health = yellow
                     new GradientColorKey(Color.green, 1.0f)     // Full health = green
                 },
                 new GradientAlphaKey[] 

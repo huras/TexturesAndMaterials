@@ -25,6 +25,10 @@ public class GenericUnitBar : MonoBehaviour
     [Header("Gradient Settings")]
     [SerializeField] private Gradient barGradient;
     
+    // Cached gradient texture to avoid recreating it every frame
+    private Texture2D cachedGradientTexture;
+    private Sprite cachedGradientSprite;
+    
     [Header("Visual Effects")]
     [SerializeField] private bool pulseOnLow = false;
     [SerializeField] private float pulseThreshold = 0.25f;
@@ -264,15 +268,10 @@ public class GenericUnitBar : MonoBehaviour
         }
         else
         {
-            // Method 2: Create a gradient texture dynamically
-            Texture2D gradientTexture = CreateGradientTexture();
-            if (gradientTexture != null)
+            // Method 2: Use cached gradient sprite
+            if (cachedGradientSprite != null)
             {
-                // Create a sprite from the gradient texture
-                Sprite gradientSprite = Sprite.Create(gradientTexture, new Rect(0, 0, gradientTexture.width, gradientTexture.height), new Vector2(0.5f, 0.5f));
-                fillImage.sprite = gradientSprite;
-                
-                // Set the color to white so the sprite shows properly
+                fillImage.sprite = cachedGradientSprite;
                 fillImage.color = Color.white;
             }
             else
@@ -313,18 +312,44 @@ public class GenericUnitBar : MonoBehaviour
     {
         if (fillImage == null || barGradient == null) return;
         
+        // Clean up old cached resources
+        CleanupCachedResources();
+        
         // Create a high-quality gradient texture
-        Texture2D gradientTexture = CreateGradientTexture();
-        if (gradientTexture != null)
+        cachedGradientTexture = CreateGradientTexture();
+        if (cachedGradientTexture != null)
         {
             // Create a sprite from the gradient texture
-            Sprite gradientSprite = Sprite.Create(gradientTexture, new Rect(0, 0, gradientTexture.width, gradientTexture.height), new Vector2(0.5f, 0.5f));
+            cachedGradientSprite = Sprite.Create(cachedGradientTexture, new Rect(0, 0, cachedGradientTexture.width, cachedGradientTexture.height), new Vector2(0.5f, 0.5f));
             
             // Apply the sprite to the fill image
-            fillImage.sprite = gradientSprite;
+            fillImage.sprite = cachedGradientSprite;
             fillImage.color = Color.white; // White color to show sprite properly
             
-            Debug.Log($"GenericUnitBar: Applied gradient sprite with {gradientTexture.width}x{gradientTexture.height} texture");
+            Debug.Log($"GenericUnitBar: Applied gradient sprite with {cachedGradientTexture.width}x{cachedGradientTexture.height} texture");
+        }
+    }
+    
+    private void CleanupCachedResources()
+    {
+        // Clean up old sprite
+        if (cachedGradientSprite != null)
+        {
+            if (Application.isPlaying)
+                Destroy(cachedGradientSprite);
+            else
+                DestroyImmediate(cachedGradientSprite);
+            cachedGradientSprite = null;
+        }
+        
+        // Clean up old texture
+        if (cachedGradientTexture != null)
+        {
+            if (Application.isPlaying)
+                Destroy(cachedGradientTexture);
+            else
+                DestroyImmediate(cachedGradientTexture);
+            cachedGradientTexture = null;
         }
     }
     
@@ -460,10 +485,16 @@ public class GenericUnitBar : MonoBehaviour
     
     public void SetGradient(Gradient newGradient)
     {
-        barGradient = newGradient;
-        
-        // Create and apply the gradient sprite immediately
-        CreateAndApplyGradientSprite();
+        // Check if the gradient has actually changed
+        if (barGradient != newGradient)
+        {
+            barGradient = newGradient;
+            
+            // Create and apply the gradient sprite immediately
+            CreateAndApplyGradientSprite();
+            
+            Debug.Log($"GenericUnitBar: Gradient changed, recreating texture and sprite");
+        }
         
         // Update the display
         UpdateBarDisplay(currentValue);
@@ -584,5 +615,11 @@ public class GenericUnitBar : MonoBehaviour
             
         if (pulseSpeed <= 0)
             pulseSpeed = 0.1f;
+    }
+    
+    private void OnDestroy()
+    {
+        // Clean up cached resources to prevent memory leaks
+        CleanupCachedResources();
     }
 }
