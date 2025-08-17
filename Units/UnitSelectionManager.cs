@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 
 public class UnitSelectionManager : MonoBehaviour
 {
@@ -114,6 +115,14 @@ public class UnitSelectionManager : MonoBehaviour
     
     private void HandleLeftClick()
     {
+        // Check if clicking on UI first
+        if (UnityEngine.EventSystems.EventSystem.current != null && 
+            UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+        {
+            // Clicking on UI - don't handle unit selection
+            return;
+        }
+        
         Ray ray = mainCamera.ScreenPointToRay(Input.mousePosition);
         RaycastHit hit;
         
@@ -174,6 +183,13 @@ public class UnitSelectionManager : MonoBehaviour
     
     private void StartDragSelection()
     {
+        // Don't start drag selection if clicking on UI
+        if (UnityEngine.EventSystems.EventSystem.current != null && 
+            UnityEngine.EventSystems.EventSystem.current.IsPointerOverGameObject())
+        {
+            return;
+        }
+        
         isDragging = true;
         dragStartPosition = Input.mousePosition;
         selectionRect = new Rect();
