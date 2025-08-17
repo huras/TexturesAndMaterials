@@ -15,16 +15,11 @@ public class TownCenter : MonoBehaviour
     [Header("Resources")]
     [SerializeField] private int currentFood = 1000; // Starting food
     
-    [Header("UI References")]
-    [SerializeField] private Canvas townCenterUI;
-    [SerializeField] private Button produceWorkerButton;
-    [SerializeField] private Text foodDisplayText;
-    [SerializeField] private Text queueDisplayText;
-    [SerializeField] private Slider productionProgressSlider;
-    [SerializeField] private Text progressText;
+    [Header("Building Settings")]
+    [SerializeField] private Sprite buildingSprite;
+    [SerializeField] private string buildingName = "Town Center";
     
     [Header("UI Settings")]
-    [SerializeField] private Vector3 uiOffset = new Vector3(0, 3, 0);
     [SerializeField] private bool showUIOnlyWhenSelected = true;
     
     // Production state
@@ -82,29 +77,17 @@ public class TownCenter : MonoBehaviour
             spawnPoint = spawnGO.transform;
         }
         
-        // Create UI if not assigned
-        if (townCenterUI == null)
-        {
-            CreateTownCenterUI();
-        }
+        // UI is now handled by BuildingSelectionUI - no need to create world-space UI
     }
     
     void Start()
     {
-        UpdateUI();
-        SetupEventListeners();
-        
-        // Hide UI initially if set to show only when selected
-        if (showUIOnlyWhenSelected)
-        {
-            SetUIVisible(false);
-        }
+        // No local UI setup needed - handled by BuildingSelectionUI
     }
     
     void Update()
     {
         ProcessProduction();
-        UpdateProductionUI();
         HandleInput();
     }
     
@@ -228,24 +211,26 @@ public class TownCenter : MonoBehaviour
         OnQueueChanged?.Invoke(productionQueue.Count);
         
         Debug.Log($"TownCenter: Queued worker production. Food: {currentFood}, Queue: {productionQueue.Count}");
-        
-        UpdateUI();
     }
     
     public void AddFood(int amount)
     {
         currentFood += amount;
         OnFoodChanged?.Invoke(currentFood);
-        UpdateUI();
         Debug.Log($"TownCenter: Added {amount} food. Total: {currentFood}");
     }
     
     public void SetSelected(bool selected)
     {
         isSelected = selected;
-        if (showUIOnlyWhenSelected)
+        
+        if (selected)
         {
-            SetUIVisible(selected);
+            BuildingSelectionUI.ShowBuilding(this);
+        }
+        else
+        {
+            BuildingSelectionUI.HideBuilding();
         }
         
         Debug.Log($"TownCenter: {(selected ? "Selected" : "Deselected")}");
@@ -256,206 +241,13 @@ public class TownCenter : MonoBehaviour
         SetSelected(!isSelected);
     }
     
-    private void SetUIVisible(bool visible)
-    {
-        if (townCenterUI != null)
-        {
-            townCenterUI.gameObject.SetActive(visible);
-        }
-    }
+    // Public properties for UI access  
+    public int FoodCostPerUnit => foodCostPerUnit;
+    public int MaxQueueSize => maxQueueSize;
+    public Sprite BuildingSprite => buildingSprite;
+    public string BuildingName => buildingName;
     
-    private void UpdateUI()
-    {
-        if (foodDisplayText != null)
-        {
-            foodDisplayText.text = $"Food: {currentFood}";
-        }
-        
-        if (queueDisplayText != null)
-        {
-            string queueText = $"Queue: {productionQueue.Count}";
-            if (isProducing)
-            {
-                queueText += " (Producing...)";
-            }
-            queueDisplayText.text = queueText;
-        }
-        
-        // Update button interactability
-        if (produceWorkerButton != null)
-        {
-            bool canProduce = currentFood >= foodCostPerUnit && productionQueue.Count < maxQueueSize;
-            produceWorkerButton.interactable = canProduce;
-        }
-    }
-    
-    private void UpdateProductionUI()
-    {
-        if (productionProgressSlider != null)
-        {
-            if (isProducing && currentProduction != null)
-            {
-                productionProgressSlider.value = currentProduction.Progress;
-                productionProgressSlider.gameObject.SetActive(true);
-                
-                if (progressText != null)
-                {
-                    float remainingTime = productionTime - (Time.time - currentProduction.startTime);
-                    progressText.text = $"Producing... {remainingTime:F1}s";
-                }
-            }
-            else
-            {
-                productionProgressSlider.gameObject.SetActive(false);
-                
-                if (progressText != null)
-                {
-                    progressText.text = productionQueue.Count > 0 ? "Queued" : "Idle";
-                }
-            }
-        }
-    }
-    
-    private void SetupEventListeners()
-    {
-        if (produceWorkerButton != null)
-        {
-            produceWorkerButton.onClick.AddListener(QueueWorkerProduction);
-        }
-    }
-    
-    private void CreateTownCenterUI()
-    {
-        // Create canvas
-        GameObject canvasGO = new GameObject("TownCenterUI");
-        canvasGO.transform.SetParent(transform);
-        townCenterUI = canvasGO.AddComponent<Canvas>();
-        townCenterUI.renderMode = RenderMode.WorldSpace;
-        canvasGO.AddComponent<CanvasScaler>();
-        canvasGO.AddComponent<GraphicRaycaster>();
-        
-        // Position the canvas above the town center
-        canvasGO.transform.localPosition = uiOffset;
-        canvasGO.transform.localScale = Vector3.one * 0.01f; // Scale down for world space
-        
-        // Create main panel
-        GameObject panelGO = new GameObject("TownCenterPanel");
-        panelGO.transform.SetParent(canvasGO.transform);
-        
-        Image panelImage = panelGO.AddComponent<Image>();
-        panelImage.color = new Color(0.2f, 0.2f, 0.2f, 0.8f);
-        
-        RectTransform panelRect = panelGO.GetComponent<RectTransform>();
-        panelRect.sizeDelta = new Vector2(300, 200);
-        panelRect.anchoredPosition = Vector2.zero;
-        
-        // Create food display
-        CreateUIText("FoodDisplay", "Food: 1000", panelGO.transform, new Vector2(0, 70), ref foodDisplayText);
-        
-        // Create queue display
-        CreateUIText("QueueDisplay", "Queue: 0", panelGO.transform, new Vector2(0, 40), ref queueDisplayText);
-        
-        // Create progress text
-        CreateUIText("ProgressDisplay", "Idle", panelGO.transform, new Vector2(0, 10), ref progressText);
-        
-        // Create produce button
-        CreateProduceButton(panelGO.transform);
-        
-        // Create progress slider
-        CreateProgressSlider(panelGO.transform);
-        
-        Debug.Log("TownCenter: Created UI");
-    }
-    
-    private void CreateUIText(string name, string text, Transform parent, Vector2 position, ref Text textRef)
-    {
-        GameObject textGO = new GameObject(name);
-        textGO.transform.SetParent(parent);
-        
-        Text textComponent = textGO.AddComponent<Text>();
-        textComponent.text = text;
-        textComponent.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        textComponent.fontSize = 14;
-        textComponent.color = Color.white;
-        textComponent.alignment = TextAnchor.MiddleCenter;
-        
-        RectTransform textRect = textGO.GetComponent<RectTransform>();
-        textRect.sizeDelta = new Vector2(280, 20);
-        textRect.anchoredPosition = position;
-        
-        textRef = textComponent;
-    }
-    
-    private void CreateProduceButton(Transform parent)
-    {
-        GameObject buttonGO = new GameObject("ProduceWorkerButton");
-        buttonGO.transform.SetParent(parent);
-        
-        produceWorkerButton = buttonGO.AddComponent<Button>();
-        Image buttonImage = buttonGO.AddComponent<Image>();
-        buttonImage.color = new Color(0.4f, 0.6f, 0.4f, 0.8f);
-        
-        RectTransform buttonRect = buttonGO.GetComponent<RectTransform>();
-        buttonRect.sizeDelta = new Vector2(200, 30);
-        buttonRect.anchoredPosition = new Vector2(0, -20);
-        
-        // Button text
-        GameObject buttonTextGO = new GameObject("ButtonText");
-        buttonTextGO.transform.SetParent(buttonGO.transform);
-        
-        Text buttonText = buttonTextGO.AddComponent<Text>();
-        buttonText.text = $"Produce Worker ({foodCostPerUnit} Food)";
-        buttonText.font = Resources.GetBuiltinResource<Font>("Arial.ttf");
-        buttonText.fontSize = 12;
-        buttonText.color = Color.white;
-        buttonText.alignment = TextAnchor.MiddleCenter;
-        
-        RectTransform buttonTextRect = buttonTextGO.GetComponent<RectTransform>();
-        buttonTextRect.sizeDelta = new Vector2(200, 30);
-        buttonTextRect.anchoredPosition = Vector2.zero;
-    }
-    
-    private void CreateProgressSlider(Transform parent)
-    {
-        GameObject sliderGO = new GameObject("ProductionProgressSlider");
-        sliderGO.transform.SetParent(parent);
-        
-        productionProgressSlider = sliderGO.AddComponent<Slider>();
-        productionProgressSlider.minValue = 0f;
-        productionProgressSlider.maxValue = 1f;
-        productionProgressSlider.value = 0f;
-        
-        // Create background
-        GameObject backgroundGO = new GameObject("Background");
-        backgroundGO.transform.SetParent(sliderGO.transform);
-        backgroundGO.AddComponent<RectTransform>();
-        Image bgImage = backgroundGO.AddComponent<Image>();
-        bgImage.color = Color.gray;
-        
-        RectTransform bgRect = backgroundGO.GetComponent<RectTransform>();
-        bgRect.sizeDelta = new Vector2(250, 10);
-        bgRect.anchoredPosition = Vector2.zero;
-        
-        // Create fill
-        GameObject fillGO = new GameObject("Fill");
-        fillGO.transform.SetParent(backgroundGO.transform);
-        fillGO.AddComponent<RectTransform>();
-        Image fillImage = fillGO.AddComponent<Image>();
-        fillImage.color = Color.green;
-        
-        RectTransform fillRect = fillGO.GetComponent<RectTransform>();
-        fillRect.sizeDelta = new Vector2(250, 10);
-        fillRect.anchoredPosition = Vector2.zero;
-        
-        productionProgressSlider.fillRect = fillRect;
-        
-        RectTransform sliderRect = sliderGO.GetComponent<RectTransform>();
-        sliderRect.sizeDelta = new Vector2(250, 10);
-        sliderRect.anchoredPosition = new Vector2(0, -60);
-        
-        // Hide initially
-        sliderGO.SetActive(false);
-    }
+    // Old UI methods removed - now using BuildingSelectionUI
     
     // Public properties
     public bool IsProducing => isProducing;
