@@ -10,7 +10,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1320890907}
   - component: {fileID: 1320890908}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: HP Bar
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -124,7 +124,7 @@ GameObject:
   - component: {fileID: 1120430136291457853}
   - component: {fileID: 7986658442137292726}
   - component: {fileID: 5952183606588636297}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Canvas
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -224,7 +224,7 @@ GameObject:
   - component: {fileID: 6752598820015285985}
   - component: {fileID: 6752598820015285984}
   - component: {fileID: 6752598820015285991}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: TeamIndicator
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -319,7 +319,7 @@ GameObject:
   - component: {fileID: 6752598820022738093}
   - component: {fileID: 6752598820022738092}
   - component: {fileID: 6752598820022738083}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Legs
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -414,7 +414,7 @@ GameObject:
   - component: {fileID: 6752598820098106916}
   - component: {fileID: 6752598820098106939}
   - component: {fileID: 6752598820098106938}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Neck
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -510,7 +510,7 @@ GameObject:
   - component: {fileID: 6752598820335334075}
   - component: {fileID: 6752598820335334074}
   - component: {fileID: 6752598820335334073}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Legs (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -605,7 +605,7 @@ GameObject:
   - component: {fileID: 6752598820393123994}
   - component: {fileID: 6752598820393123993}
   - component: {fileID: 6752598820393123992}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Neck (1)
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -701,7 +701,7 @@ GameObject:
   - component: {fileID: 6752598821414025904}
   - component: {fileID: 6752598821414025911}
   - component: {fileID: 6752598821414025910}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Head
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -796,7 +796,7 @@ GameObject:
   - component: {fileID: 6752598821447875050}
   - component: {fileID: 6752598821447875049}
   - component: {fileID: 7147806042510337967}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: Worker Unit
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -869,6 +869,8 @@ MonoBehaviour:
   maxHP: 100
   currentHP: 0
   unitCanvas: {fileID: 1120430136291457853}
-  healthBar: {fileID: 0}
+  healthBar: {fileID: 1320890908}
   showHealthBar: 1
   autoUpdateHealthBar: 1
+  enableMovement: 1
+  movementSpeed: 5
